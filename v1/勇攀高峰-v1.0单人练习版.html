@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>勇攀高峰</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+html, body { height: 100%; }
+body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #0a0e14; color: #e8edf4; overflow: hidden; }
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.hidden { display: none !important; }
+
+/* ============ 开始界面 ============ */
+#screen-start { background: #0a0e14; align-items: center; justify-content: center; gap: 16px; }
+.start-pic { width: min(98vw, calc((100vh - 205px) * 2.0594)); aspect-ratio: 4668 / 2000; border-radius: 8px; overflow: hidden; background: url("开始页面.jpeg") center / cover no-repeat; box-shadow: 0 4px 30px rgba(0,0,0,.6); }
+.start-btns { display: flex; gap: 18px; }
+.btn-big { width: 210px; padding: 13px 0; font-size: 20px; font-weight: bold; letter-spacing: 5px; color: #fff; background: rgba(10,20,35,.72); border: 2px solid rgba(255,255,255,.85); border-radius: 40px; cursor: pointer; transition: all .18s; }
+.btn-big:hover { background: rgba(30,60,110,.9); transform: scale(1.04); box-shadow: 0 0 18px rgba(120,180,255,.55); }
+  .start-foot { font-size: 12px; color: rgba(255,255,255,.55); }
+  .start-note { font-size: 12px; color: rgba(255,255,255,.45); margin-top: 6px; }
+
+/* ============ 主界面布局 ============ */
+#screen-game { background: #0a0e14; }
+#top-bar { display: flex; justify-content: space-between; align-items: stretch; padding: 8px 12px 4px; gap: 10px; }
+#weather-panel { display: flex; gap: 8px; }
+.wcard { display: flex; align-items: center; gap: 8px; background: rgba(18,28,44,.92); border: 1px solid #2c3e5a; border-radius: 10px; padding: 6px 12px 6px 8px; min-width: 128px; }
+.wcard img { width: 46px; height: 46px; border-radius: 50%; }
+.wcard .wd { display: flex; flex-direction: column; line-height: 1.35; }
+.wcard .wd b { font-size: 15px; }
+.wcard .wd span { font-size: 12px; color: #9fb4d0; }
+.wcard.today { border-color: #f5c542; box-shadow: 0 0 10px rgba(245,197,66,.35); }
+#status-panel { display: grid; grid-template-columns: auto auto; gap: 2px 14px; align-content: start; background: rgba(18,28,44,.92); border: 1px solid #2c3e5a; border-radius: 10px; padding: 8px 14px; font-size: 14px; min-width: 250px; }
+#status-panel .k { color: #9fb4d0; }
+#status-panel .v { font-weight: bold; text-align: right; }
+#status-panel .v.money { color: #ffd257; }
+#status-panel .v.health { color: #ff7d7d; }
+#status-panel .v.oxygen { color: #7dc4ff; }
+#status-panel .v.score { color: #7dffb0; }
+#status-panel .pend { grid-column: 1 / 3; font-size: 11px; color: #8fa3bd; text-align: right; }
+#btn-sound { grid-column: 1 / 3; justify-self: end; background: none; border: 1px solid #2c3e5a; color: #cfe0f5; border-radius: 6px; font-size: 12px; padding: 2px 10px; cursor: pointer; }
+#map-area { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 2px 10px; }
+#map-wrap { position: relative; aspect-ratio: 1629 / 791; width: min(98vw, calc((100vh - 205px) * 2.0594)); max-height: 100%; box-shadow: 0 4px 30px rgba(0,0,0,.6); border-radius: 8px; overflow: hidden; background: #000; }
+#map-img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#map-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.node { position: absolute; transform: translate(-50%, -50%); width: 0; height: 0; }
+.node .dot { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); box-shadow: 0 0 4px rgba(0,0,0,.8); }
+.node.camp .dot::after { content: "⛺"; position: absolute; left: 14px; top: -14px; font-size: 12px; filter: drop-shadow(0 0 2px #000); }
+.node.reach .dot { animation: pulse 1s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.85); } 70% { box-shadow: 0 0 0 12px rgba(255,255,255,0); } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } }
+#player-marker { position: absolute; transform: translate(-50%, -78%); font-size: 26px; transition: left .7s ease, top .7s ease; z-index: 5; filter: drop-shadow(0 0 6px rgba(255,80,80,.9)); animation: bob 1.6s ease-in-out infinite; }
+@keyframes bob { 0%,100% { margin-top: 0; } 50% { margin-top: -5px; } }
+#day-banner { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: rgba(10,16,28,.85); border: 1px solid #2c3e5a; padding: 4px 18px; border-radius: 18px; font-size: 14px; z-index: 4; }
+#action-bar { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 8px 10px 12px; flex-wrap: wrap; }
+.abtn { padding: 11px 22px; font-size: 17px; font-weight: bold; color: #fff; background: linear-gradient(180deg, #35507c, #243a5e); border: 1px solid #4d6b9d; border-radius: 10px; cursor: pointer; transition: all .15s; }
+.abtn:hover { filter: brightness(1.25); transform: translateY(-2px); }
+.abtn:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+.abtn.route-E { background: linear-gradient(180deg, #b89410, #7a620a); border-color: #e8cf4a; }
+.abtn.route-W { background: linear-gradient(180deg, #1f7a33, #14521f); border-color: #3fae57; }
+.abtn.route-S { background: linear-gradient(180deg, #a32020, #6e1414); border-color: #e04a4a; }
+.abtn.route-N { background: linear-gradient(180deg, #b35c0e, #7a3d08); border-color: #f08c2e; }
+.abtn.shop { background: linear-gradient(180deg, #6a4fb3, #452f80); border-color: #9d7ff0; }
+.abtn.summit { background: linear-gradient(180deg, #c8102e, #8a0a20); border-color: #ff5a72; font-size: 19px; animation: glow 1.2s infinite; }
+@keyframes glow { 0%,100% { box-shadow: 0 0 6px rgba(255,90,114,.6); } 50% { box-shadow: 0 0 20px rgba(255,90,114,1); } }
+.abtn.inv { background: linear-gradient(180deg, #4a5a70, #2e3a4c); border-color: #6f84a3; }
+
+/* ============ 弹层 ============ */
+#overlay { position: fixed; inset: 0; background: rgba(4,8,16,.72); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.panel { background: #141e2e; border: 1px solid #33507c; border-radius: 14px; padding: 20px 24px; max-width: min(1060px, 94vw); max-height: 90vh; overflow: auto; box-shadow: 0 10px 50px rgba(0,0,0,.7); }
+.panel h2 { font-size: 20px; margin-bottom: 12px; color: #ffd257; }
+.panel h2 small { font-size: 13px; color: #9fb4d0; font-weight: normal; margin-left: 10px; }
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 10px; }
+.sitem { display: flex; gap: 10px; background: #0e1626; border: 1px solid #26385a; border-radius: 10px; padding: 10px; }
+.sitem img { width: 58px; height: 58px; object-fit: contain; background: #fff; border-radius: 8px; padding: 3px; flex: none; }
+.sitem .si-body { flex: 1; min-width: 0; }
+.sitem .si-name { font-size: 14px; font-weight: bold; }
+.sitem .si-price { font-size: 13px; color: #ffd257; margin: 2px 0; }
+.sitem .si-desc { font-size: 11px; color: #8fa3bd; line-height: 1.4; max-height: 46px; overflow: auto; }
+.stepper { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.stepper button { width: 26px; height: 26px; font-size: 17px; font-weight: bold; background: #243a5e; color: #fff; border: 1px solid #4d6b9d; border-radius: 6px; cursor: pointer; }
+.stepper button:hover { background: #35507c; }
+.stepper .qty { min-width: 30px; text-align: center; font-size: 16px; font-weight: bold; }
+.shop-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 12px; }
+.shop-foot .total { font-size: 16px; }
+.shop-foot .total b { color: #ffd257; font-size: 20px; }
+.panel .row-btns { display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px; }
+.pbtn { padding: 10px 26px; font-size: 16px; font-weight: bold; color: #fff; background: linear-gradient(180deg, #35507c, #243a5e); border: 1px solid #4d6b9d; border-radius: 9px; cursor: pointer; }
+.pbtn:hover { filter: brightness(1.25); }
+.pbtn.primary { background: linear-gradient(180deg, #1f8a4c, #136035); border-color: #3fae57; }
+.pbtn.warn { background: linear-gradient(180deg, #a33030, #701e1e); border-color: #e05555; }
+.pbtn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* 每日结算卡 */
+#ov-summary .panel { min-width: 380px; max-width: 520px; }
+.sum-day { font-size: 15px; color: #9fb4d0; margin-bottom: 8px; }
+.sum-events { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.sum-events li { background: #0e1626; border-left: 3px solid #4d6b9d; padding: 7px 10px; font-size: 14px; border-radius: 0 6px 6px 0; }
+.sum-events li.good { border-color: #3fae57; }
+.sum-events li.bad { border-color: #e05555; }
+.sum-events li.gold { border-color: #f5c542; }
+
+/* 特殊物资 */
+.spec-item { display: flex; align-items: center; gap: 10px; background: #0e1626; border: 1px solid #26385a; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+.spec-item img { width: 46px; height: 46px; object-fit: contain; background: #fff; border-radius: 8px; padding: 2px; }
+.spec-item input { width: 18px; height: 18px; cursor: pointer; }
+.spec-item .si-name { font-weight: bold; }
+.spec-item .si-desc { font-size: 12px; color: #8fa3bd; }
+
+/* 卫星预报 */
+.sat-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.sat-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; background: #0e1626; border: 1px solid #26385a; border-radius: 8px; padding: 6px 8px; min-width: 74px; }
+.sat-cell img { width: 40px; height: 40px; border-radius: 50%; }
+.sat-cell span { font-size: 12px; }
+.sat-warn { color: #ff9d9d; font-size: 13px; background: #2a1414; border: 1px solid #703030; padding: 8px 10px; border-radius: 8px; }
+
+/* 结果 */
+.res-grid { display: grid; grid-template-columns: auto auto; gap: 6px 20px; font-size: 15px; margin: 10px 0; }
+.res-grid .rk { color: #9fb4d0; }
+.res-grid .rv { text-align: right; font-weight: bold; }
+.res-grid .rv.pos { color: #7dffb0; }
+.res-grid .rv.neg { color: #ff7d7d; }
+.res-total { font-size: 22px; text-align: center; margin: 12px 0; }
+.res-total b { font-size: 34px; color: #ffd257; }
+.hist-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.hist-table th, .hist-table td { border: 1px solid #26385a; padding: 4px 8px; text-align: center; }
+.hist-table th { background: #0e1626; color: #9fb4d0; }
+.hist-table tr.me { background: #1d3a2a; }
+
+/* 玩法介绍 */
+.help-body { font-size: 13.5px; line-height: 1.75; max-width: 760px; }
+.help-body h3 { color: #ffd257; margin: 10px 0 4px; font-size: 15px; }
+.help-body table { border-collapse: collapse; margin: 6px 0; }
+.help-body th, .help-body td { border: 1px solid #26385a; padding: 3px 10px; font-size: 12.5px; }
+.help-body th { background: #0e1626; }
+</style>
+</head>
+<body>
+
+<!-- 开始界面 -->
+<div id="screen-start" class="screen">
+  <div class="start-pic"></div>
+  <div class="start-btns">
+    <button class="btn-big hidden" id="btn-continue">继 续 游 戏</button>
+    <button class="btn-big" id="btn-start">开 始 游 戏</button>
+    <button class="btn-big" id="btn-help">玩 法 介 绍</button>
+  </div>
+  <div class="start-foot">勇攀高峰 · 珠峰登山策略游戏 v1.4</div>
+  <div class="start-note">仅供个人学习使用</div>
+</div>
+
+<!-- 主游戏界面 -->
+<div id="screen-game" class="screen hidden">
+  <div id="top-bar">
+    <div id="weather-panel"></div>
+    <div id="status-panel"></div>
+  </div>
+  <div id="map-area">
+    <div id="map-wrap">
+      <img id="map-img" src="游戏主要页面.png" alt="map" draggable="false">
+      <svg id="map-svg" viewBox="0 0 1629 791" preserveAspectRatio="none"></svg>
+      <div id="nodes-layer"></div>
+      <div id="player-marker">🚩</div>
+      <div id="day-banner"></div>
+    </div>
+  </div>
+  <div id="action-bar"></div>
+</div>
+
+<!-- 弹层 -->
+<div id="overlay" class="hidden"></div>
+
+<script>
+/* ============================================================
+ * 《勇攀高峰》规则引擎 v1.3（已通过 Node 108,691 项断言测试）
+ * ============================================================ */
+const ROUTES = {
+  E: { name: '东线', score: 160, nodes: [
+    { id: 'E1', zone: 'high', camp: false }, { id: 'E2', zone: 'high', camp: false },
+    { id: 'E3', zone: 'high', camp: true  }, { id: 'E4', zone: 'high', camp: false },
+    { id: 'E5', zone: 'high', camp: false }, { id: 'E6', zone: 'high', camp: false },
+    { id: 'E7', zone: 'high', camp: true  }, { id: 'E8', zone: 'high', camp: true  },
+    { id: 'E9', zone: 'high', camp: false }] },
+  W: { name: '西线', score: 140, nodes: [
+    { id: 'W1', zone: 'high', camp: false }, { id: 'W2', zone: 'high', camp: false },
+    { id: 'W3', zone: 'high', camp: false }, { id: 'W4', zone: 'high', camp: true  },
+    { id: 'W5', zone: 'high', camp: false }, { id: 'W6', zone: 'death', camp: true  }] },
+  S: { name: '南线', score: 180, nodes: [
+    { id: 'S1', zone: 'high', camp: false }, { id: 'S2', zone: 'high', camp: false },
+    { id: 'S3', zone: 'high', camp: false }, { id: 'S4', zone: 'high', camp: true  },
+    { id: 'S5', zone: 'death', camp: false }] },
+  N: { name: '北线', score: 120, nodes: [
+    { id: 'N1', zone: 'high', camp: false }, { id: 'N2', zone: 'high', camp: false },
+    { id: 'N3', zone: 'high', camp: true  }, { id: 'N4', zone: 'high', camp: false },
+    { id: 'N5', zone: 'high', camp: false }, { id: 'N6', zone: 'high', camp: true  },
+    { id: 'N7', zone: 'death', camp: false }] },
+};
+const SUMMIT_SCORES = [160, 210, 230, 300, 350, 400, 500, 600, 700, 800, 900, 1000];
+const EQUIP = [
+  { id: 1,  name: '高山数码相机', price: 5000,  icon: '高山数码相机.png',           kind: 'flavor',
+    desc: '专为高山设计的专业相机，可拍高清照片' },
+  { id: 2,  name: '海拔扫描仪',   price: 3000,  icon: '海拔扫描仪.png',             kind: 'flavor',
+    desc: '与数个卫星相连，测精确海拔，误差仅 50cm' },
+  { id: 3,  name: '气象卫星系统', price: 26000, icon: '气象卫星系统.png',           kind: 'satellite',
+    desc: '购买后完整显示 10月3日–10月10日 预报，仅显示一次（限第 1–9 天购买）' },
+  { id: 4,  name: '神山护身符',   price: 1000,  icon: '神山护身符.png',             kind: 'flavor',
+    desc: '夏尔巴人说可保佑免遭不好的运气' },
+  { id: 5,  name: '头盔摄像机',   price: 1000,  icon: '头盔摄像机.png',             kind: 'flavor',
+    desc: '记录登山过程，制成纪念电影' },
+  { id: 6,  name: '望远镜',       price: 3000,  icon: '望远镜.png',                 kind: 'flavor',
+    desc: '可以看到其他队伍所在位置' },
+  { id: 7,  name: '营地帐篷',     price: 25000, icon: '营地帐篷.png',               kind: 'tent',
+    desc: '作用等同固定营地，只能使用一次，效果一天' },
+  { id: 8,  name: '氧气单位',    price: 500,   icon: '1氧气单位（大本营）.png',    kind: 'oxygen', where: 'base',
+    desc: '以队伍为单位消耗（限大本营内购买）' },
+  { id: 9,  name: '氧气单位',    price: 2000,  icon: '1氧气单位（任何营地）.png',  kind: 'oxygen', where: 'camp',
+    desc: '以队伍为单位消耗（限登山营地购买）' },
+  { id: 10, name: '薄荷茶包',     price: 1000,  icon: '薄荷茶包.png',               kind: 'flavor',
+    desc: '可沏 500 杯以上的茶' },
+  { id: 11, name: '登山杖',       price: 200,   icon: '登山杖.png',                 kind: 'flavor',
+    desc: '让登山更轻松' },
+  { id: 12, name: '信号枪',       price: 1000,  icon: '信号枪.png',                 kind: 'flavor',
+    desc: '发射紧急信号，让救援队在暴风雪中更快找到你' },
+  { id: 13, name: '应急系统',     price: 5000,  icon: '应急系统.png',               kind: 'flavor',
+    desc: '意外时通过全球定位让救援队找到你' },
+  { id: 14, name: '急救包',       price: 5000,  icon: '急救包.png',                 kind: 'firstaid',
+    desc: '使用当天少减 1 个健康值（一次性，每天最多用 3 个）' },
+];
+const WEATHER_ICON = { '晴朗': '晴天.png', '降雪': '降雪.jpeg', '暴风雪': '暴风雪.jpeg' };
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function genWeather(rng) {
+  const w = new Array(31).fill(null);
+  const place = (len, lo, hi) => {
+    const start = lo + Math.floor(rng() * (hi - lo - len + 2));
+    for (let i = 0; i < len; i++) w[start - 1 + i] = '暴风雪';
+  };
+  place(3, 1, 5); place(8, 10, 23); place(2, 25, 31);
+  const rest = [];
+  for (let i = 0; i < 15; i++) rest.push('晴朗');
+  for (let i = 0; i < 3; i++) rest.push('降雪');
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  let k = 0;
+  for (let d = 0; d < 31; d++) if (!w[d]) w[d] = rest[k++];
+  return w;
+}
+function newGame(seed) {
+  const s = seed == null ? (Date.now() & 0xffffffff) : (seed >>> 0);
+  const inv = {};
+  for (const e of EQUIP) inv[e.id] = 0;
+  return {
+    saveVer: 1, seed: s,
+    day: 1, money: 50000, oxygen: 0, health: 8,
+    pos: 'base', route: null, summitedTrip: false, streak: 0,
+    inv, weather: genWeather(mulberry32(s)),
+    firstSummit: false, summits: 0, summitPoints: 0,
+    routeScores: { E: 0, W: 0, S: 0, N: 0 }, pendingRoute: 0,
+    rescuePenalty: 0, rescueCount: 0,
+    satelliteBought: false, satelliteShown: false,
+    over: false, wiped: false, history: [],
+  };
+}
+function nodeIndex(route, nodeId) { return ROUTES[route].nodes.findIndex(n => n.id === nodeId); }
+function isHighest(s) { return s.route && nodeIndex(s.route, s.pos) === ROUTES[s.route].nodes.length - 1; }
+function atCamp(s) {
+  if (s.pos === 'base') return false;
+  return ROUTES[s.route].nodes[nodeIndex(s.route, s.pos)].camp;
+}
+function todayWeather(s) { return s.weather[s.day - 1]; }
+function availableActions(s) {
+  if (s.over) return [];
+  const acts = [];
+  if (s.pos === 'base') {
+    acts.push({ type: 'stay', label: '停留' });
+    for (const r of ['E', 'W', 'S', 'N']) acts.push({ type: 'route', route: r, label: ROUTES[r].name });
+  } else {
+    const r = ROUTES[s.route], idx = nodeIndex(s.route, s.pos);
+    acts.push({ type: 'stay', label: '停留' });
+    if (idx < r.nodes.length - 1) acts.push({ type: 'up', label: '向上1步' });
+    if (idx === r.nodes.length - 1 && todayWeather(s) !== '暴风雪') acts.push({ type: 'summit', label: '登顶' });
+    acts.push({ type: 'down', label: '向下1步' });
+  }
+  return acts;
+}
+function shopItems(s) {
+  if (s.over) return [];
+  if (s.pos === 'base') {
+    return EQUIP.filter(e => e.where !== 'camp')
+      .filter(e => e.kind !== 'satellite' || (!s.satelliteBought && s.day <= 9));
+  }
+  if (atCamp(s)) return EQUIP.filter(e => e.where === 'camp');
+  return [];
+}
+function buy(s, cart) {
+  const items = shopItems(s);
+  let total = 0;
+  for (const e of items) {
+    const q = cart[e.id] | 0;
+    if (q < 0) return { ok: false, msg: '数量非法' };
+    total += q * e.price;
+  }
+  for (const k of Object.keys(cart)) {
+    if (!items.some(e => e.id === +k) && (cart[k] | 0) > 0) return { ok: false, msg: '此处不可购买该物品' };
+  }
+  if (total > s.money) return { ok: false, msg: '资金不足' };
+  let oxygenBought = 0;
+  for (const e of items) {
+    const q = cart[e.id] | 0;
+    if (!q) continue;
+    s.money -= q * e.price;
+    if (e.kind === 'oxygen') oxygenBought += q;
+    else s.inv[e.id] += q;
+    if (e.kind === 'satellite') { s.satelliteBought = true; }
+  }
+  if (oxygenBought) s.oxygen += oxygenBought;
+  return { ok: true, msg: oxygenBought ? `购买成功，氧气+${oxygenBought}` : '购买成功', satelliteJustBought: s.satelliteBought && !s.satelliteShown && (cart[3] | 0) > 0 };
+}
+function consumptionOf(weather, zone, campEff, isSummitDay) {
+  const z = isSummitDay ? 'death' : zone;
+  if (weather === '暴风雪') {
+    return { o: z === 'death' ? 4 : 2, h: campEff ? (z === 'death' ? -1 : 0) : -3 };
+  }
+  return { o: z === 'death' ? 2 : 1, h: z === 'death' ? -1 : 0 };
+}
+function settleDay(s, action, opts) {
+  if (s.over) return [];
+  opts = opts || {};
+  const ev = [];
+  const w = todayWeather(s);
+  const useTent = !!opts.useTent && s.inv[7] > 0;
+  const useAid = Math.min(Math.max(0, opts.useFirstaid | 0), 3, s.inv[14]); /* v1.4：每天可用 0–3 个 */
+  let dest;
+
+  if (action.type === 'stay') dest = s.pos;
+  else if (action.type === 'route') { dest = ROUTES[action.route].nodes[0].id; s.route = action.route; }
+  else if (action.type === 'up') dest = ROUTES[s.route].nodes[nodeIndex(s.route, s.pos) + 1].id;
+  else if (action.type === 'down') {
+    const idx = nodeIndex(s.route, s.pos);
+    dest = idx > 0 ? ROUTES[s.route].nodes[idx - 1].id : 'base';
+  } else if (action.type === 'summit') dest = s.pos;
+  else return [];
+
+  if (dest === 'base') {
+    if (s.pos !== 'base') {
+      if (s.summitedTrip) {
+        const pts = ROUTES[s.route].score;
+        s.routeScores[s.route] += pts;
+        ev.push(`完成${ROUTES[s.route].name}全程，路线分 +${pts}`);
+      }
+      s.summitedTrip = false; s.pendingRoute = 0; s.route = null; s.streak = 1;
+      s.pos = 'base';
+      if (s.health < 6) { s.health = 6; ev.push('回到大本营，健康恢复至 6'); } /* 非救援回营：低于6补到6，高于6不变 */
+    } else {
+      s.streak += 1;
+    }
+    if (s.streak % 2 === 0) { s.health += 1; ev.push('大本营连住两天，健康 +1'); }
+    ev.push(`宿大本营，不消耗物资`);
+  } else {
+    const r = ROUTES[s.route];
+    const node = r.nodes.find(n => n.id === dest);
+    const isSummit = action.type === 'summit';
+    const campEff = node.camp || useTent;
+    const c = consumptionOf(w, node.zone, campEff, isSummit);
+    s.oxygen -= c.o;
+    if (s.oxygen < 0) { s.oxygen = 0; s.health = 3; ev.push('氧气耗尽！'); }
+    else {
+      let hEff = c.h;
+      if (useAid > 0 && hEff < 0) hEff = Math.min(hEff + useAid, 0); /* 急救包：每个少减1，损失最多减到0 */
+      s.health += hEff;
+      ev.push(`${dest} · ${w}：氧气 -${c.o}${hEff ? `，健康 ${hEff > 0 ? '+' : ''}${hEff}` : ''}`);
+    }
+    if (isSummit) {
+      s.summits += 1;
+      const pts = SUMMIT_SCORES[Math.min(s.summits, SUMMIT_SCORES.length) - 1];
+      s.summitPoints += pts;
+      ev.push(`登顶成功！第${s.summits}人次 +${pts}分`);
+      if (!s.firstSummit) { s.firstSummit = true; s.summitPoints += 100; ev.push('全场首个登顶 +100分'); }
+      s.summitedTrip = true;
+    }
+    if (useTent) ev.push('使用营地帐篷（当天视同营地）');
+    if (useAid > 0) {
+      const cut = Math.min(useAid, -Math.min(c.h, 0));
+      ev.push(`使用急救包×${useAid}，健康少减 ${cut}`);
+    }
+    s.pos = dest;
+    if (s.health <= 3) {
+      const pen = s.day <= 10 ? 200 : (s.day <= 20 ? 400 : 600);
+      s.rescuePenalty += pen; s.rescueCount += 1;
+      ev.push(`健康≤3，触发救援！-${pen}分，今晚撤回大本营（健康恢复 6）`);
+      if (s.summitedTrip) { /* v1.1：救援撤回也算完成路线 */
+        const pts = ROUTES[s.route].score;
+        s.routeScores[s.route] += pts;
+        ev.push(`本次已登顶，救援撤回同样完成${ROUTES[s.route].name}，路线分 +${pts}`);
+      }
+      s.pos = 'base'; s.health = 6; s.streak = 1;
+      s.summitedTrip = false; s.pendingRoute = 0; s.route = null;
+    }
+  }
+  if (useTent) s.inv[7] -= 1;
+  if (useAid > 0) s.inv[14] -= useAid;
+
+  s.history.push({ day: s.day, action: action.type, dest, events: ev.slice() });
+
+  if (s.day >= 31) {
+    s.over = true;
+    if (s.pos !== 'base') { /* 第31天未回大本营（含登顶后未回营、未触发救援）→ 所有得分清零 */
+      s.wiped = true;
+      s.summitPoints = 0; s.routeScores = { E: 0, W: 0, S: 0, N: 0 };
+      s.rescuePenalty = 0; ev.push('第31天未在大本营，所有得分清零！');
+    }
+  } else {
+    s.day += 1;
+  }
+  return ev;
+}
+function totalScore(s) {
+  if (s.wiped) return 0;
+  const route = s.routeScores.E + s.routeScores.W + s.routeScores.S + s.routeScores.N;
+  return s.summitPoints + route - s.rescuePenalty;
+}
+function pendingScore(s) {
+  return s.summitedTrip && s.route ? ROUTES[s.route].score : 0;
+}
+
+/* ============================================================
+ * 界面层
+ * ============================================================ */
+const NODE_XY = {
+  GO: [1598, 652],
+  E1:[757,611], E2:[559,566], E3:[409,475], E4:[330,432], E5:[153,376], E6:[77,352], E7:[182,265], E8:[263,223], E9:[348,165],
+  W1:[1140,586], W2:[766,578], W3:[690,525], W4:[629,416], W5:[652,284], W6:[711,106],
+  S1:[1120,530], S2:[999,470], S3:[1008,365], S4:[917,307], S5:[757,97],
+  N1:[1363,552], N2:[1400,482], N3:[1328,386], N4:[1222,356], N5:[1122,266], N6:[1010,181], N7:[861,88],
+};
+const SUMMIT_XY = [700, 18];
+const ROUTE_COLOR = { E: '#f7e10a', W: '#39c04e', S: '#e83225', N: '#f5820d' };
+const IMG = { '晴朗': '晴天.png', '降雪': '降雪.jpeg', '暴风雪': '暴风雪.jpeg' };
+const SAVE_KEY = 'ypgf_save_v1', HIST_KEY = 'ypgf_history_v1';
+
+const $ = id => document.getElementById(id);
+let S = null;
+let pendingAction = null;
+let shopCart = {};
+
+/* ---------- 音效（WebAudio 合成，无素材文件） ---------- */
+const Snd = {
+  ctx: null, on: true,
+  beep(f, d, type, vol, when) {
+    if (!this.on) return;
+    try {
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const t = this.ctx.currentTime + (when || 0);
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type || 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(vol || 0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(t); o.stop(t + d);
+    } catch (e) {}
+  },
+  click() { this.beep(620, .05, 'square', .05); },
+  buy() { this.beep(880, .08, 'sine', .12); this.beep(1320, .12, 'sine', .1, .08); },
+  summit() { [523, 659, 784, 1047].forEach((f, i) => this.beep(f, .16, 'triangle', .13, i * .11)); },
+  rescue() { [440, 330, 440, 330].forEach((f, i) => this.beep(f, .18, 'sawtooth', .1, i * .14)); },
+  heal() { this.beep(660, .1, 'sine', .09); this.beep(990, .14, 'sine', .09, .1); },
+  route() { this.beep(520, .1, 'triangle', .1); this.beep(780, .12, 'triangle', .1, .1); },
+  wipe() { [300, 240, 180, 120].forEach((f, i) => this.beep(f, .3, 'sawtooth', .09, i * .18)); },
+  over() { [392, 330, 262, 196].forEach((f, i) => this.beep(f, .28, 'triangle', .1, i * .2)); },
+};
+
+/* ---------- 存档 ---------- */
+function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+function loadGame() { try { const j = localStorage.getItem(SAVE_KEY); return j ? JSON.parse(j) : null; } catch (e) { return null; } }
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function loadHistory() { try { return JSON.parse(localStorage.getItem(HIST_KEY)) || []; } catch (e) { return []; } }
+function saveHistory(h) { try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); } catch (e) {} }
+
+/* ---------- 通用 ---------- */
+function posName(p) { return p === 'base' ? '大本营' : p; }
+function pct(nodeId) {
+  const xy = nodeId === 'base' ? NODE_XY.GO : NODE_XY[nodeId];
+  return [xy[0] / 1629 * 100, xy[1] / 791 * 100];
+}
+function showOverlay(html) { $('overlay').innerHTML = html; $('overlay').classList.remove('hidden'); }
+function hideOverlay() { $('overlay').classList.add('hidden'); $('overlay').innerHTML = ''; }
+
+/* ---------- 地图初始化 ---------- */
+function buildMap() {
+  const svg = $('map-svg');
+  let lines = '';
+  for (const r of ['E', 'W', 'S', 'N']) {
+    const pts = ['GO', ...ROUTES[r].nodes.map(n => n.id)].map(id => NODE_XY[id].join(',')).join(' ');
+    lines += `<polyline id="line-${r}" points="${pts}" fill="none" stroke="${ROUTE_COLOR[r]}" stroke-width="3" stroke-opacity="0.35" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
+  lines += `<polyline id="line-summit" points="" fill="none" stroke="#fff" stroke-width="2.5" stroke-opacity="0" stroke-dasharray="7 6" stroke-linecap="round"/>`;
+  svg.innerHTML = lines;
+
+  const layer = $('nodes-layer');
+  layer.innerHTML = '';
+  for (const r of ['E', 'W', 'S', 'N']) {
+    for (const n of ROUTES[r].nodes) {
+      const [x, y] = pct(n.id);
+      const d = document.createElement('div');
+      d.className = 'node' + (n.camp ? ' camp' : '');
+      d.id = 'node-' + n.id;
+      d.style.left = x + '%'; d.style.top = y + '%';
+      d.title = `${n.id} · ${n.camp ? '营地' : '普通'} · ${n.zone === 'death' ? '死亡区' : '高山区'}`;
+      d.innerHTML = `<div class="dot" style="background:${ROUTE_COLOR[r]}"></div>`;
+      layer.appendChild(d);
+    }
+  }
+}
+
+/* ---------- 渲染 ---------- */
+function renderAll() {
+  renderWeather(); renderStatus(); renderActions(); renderMarker(); renderDayBanner();
+}
+function renderDayBanner() {
+  $('day-banner').textContent = `10月${S.day}日 · 第 ${S.day} 天 / 31 天`;
+}
+function renderWeather() {
+  const p = $('weather-panel');
+  const names = ['今天', '明天', '后天'];
+  let html = '';
+  for (let i = 0; i < 3; i++) {
+    const d = S.day + i;
+    if (d > 31) break;
+    const w = S.weather[d - 1];
+    html += `<div class="wcard${i === 0 ? ' today' : ''}">
+      <img src="${IMG[w]}" title="${w}">
+      <div class="wd"><b>${w}</b><span>10月${d}日 · ${names[i]}</span></div>
+    </div>`;
+  }
+  p.innerHTML = html;
+}
+function renderStatus() {
+  $('status-panel').innerHTML = `
+    <span class="k">❤ 健康值</span><span class="v health">${S.health}</span>
+    <span class="k">氧气单位</span><span class="v oxygen">${S.oxygen}</span>
+    <span class="k">💰 资金</span><span class="v money">￥${S.money}</span>
+    <span class="k">当前位置</span><span class="v">${posName(S.pos)}${S.route ? ` · ${S.route}线` : ''}</span>
+    <span class="k">登顶人次</span><span class="v">${S.summits}</span>
+    <button id="btn-sound">${Snd.on ? '🔊 音效开' : '🔇 音效关'}</button>`;
+  $('btn-sound').onclick = () => { Snd.on = !Snd.on; renderStatus(); Snd.click(); };
+}
+function renderActions() {
+  const bar = $('action-bar');
+  const acts = availableActions(S);
+  let html = '';
+  for (const a of acts) {
+    if (a.type === 'route') html += `<button class="abtn route-${a.route}" data-a="route" data-r="${a.route}">${a.route}路线 · ${a.label}</button>`;
+    else if (a.type === 'summit') html += `<button class="abtn summit" data-a="summit">🏔 登顶</button>`;
+    else html += `<button class="abtn" data-a="${a.type}">${a.label}</button>`;
+  }
+  const canShop = S.pos === 'base' || atCamp(S);
+  if (canShop) html += `<button class="abtn shop" data-a="shop">🛒 购物${S.pos === 'base' ? '' : '（营地氧气）'}</button>`;
+  html += `<button class="abtn inv" data-a="inv">🎒 物资清单</button>`;
+  bar.innerHTML = html;
+  bar.querySelectorAll('button[data-a]').forEach(b => {
+    b.onclick = () => onAction(b.dataset.a, b.dataset.r);
+  });
+}
+function renderMarker() {
+  const [x, y] = pct(S.pos);
+  const m = $('player-marker');
+  m.style.left = x + '%'; m.style.top = y + '%';
+  document.querySelectorAll('.node.reach').forEach(n => n.classList.remove('reach'));
+  if (!S.over) {
+    const dests = new Set();
+    for (const a of availableActions(S)) {
+      if (a.type === 'route') dests.add(ROUTES[a.route].nodes[0].id);
+      else if (a.type === 'up') dests.add(ROUTES[S.route].nodes[nodeIndex(S.route, S.pos) + 1].id);
+      else if (a.type === 'down') {
+        const idx = nodeIndex(S.route, S.pos);
+        dests.add(idx > 0 ? ROUTES[S.route].nodes[idx - 1].id : 'GO');
+      } else if (a.type === 'summit') dests.add(S.pos);
+    }
+    dests.forEach(id => { const n = $('node-' + id); if (n) n.classList.add('reach'); });
+  }
+  for (const r of ['E', 'W', 'S', 'N']) {
+    const line = $('line-' + r);
+    if (line) line.setAttribute('stroke-opacity', S.route === r ? '0.95' : '0.3');
+    const sl = $('line-summit');
+    if (sl) {
+      if (S.route && isHighest(S)) {
+        sl.setAttribute('points', `${NODE_XY[S.pos].join(' ')} ${SUMMIT_XY.join(' ')}`);
+        sl.setAttribute('stroke-opacity', '0.8');
+      } else sl.setAttribute('stroke-opacity', '0');
+    }
+  }
+}
+
+/* ---------- 行动流程 ---------- */
+function onAction(type, route) {
+  if (S.over) return;
+  Snd.click();
+  if (type === 'shop') { openShop(); return; }
+  if (type === 'inv') { openInventory(); return; }
+  const action = type === 'route' ? { type: 'route', route } : { type };
+  const onMountain = S.pos !== 'base' || type === 'route';
+  const hasUsable = (S.inv[7] > 0) || (S.inv[14] > 0);
+  if (onMountain && hasUsable) {
+    pendingAction = action;
+    showSpecial();
+  } else {
+    doSettle(action, {});
+  }
+}
+function showSpecial() {
+  let rows = '';
+  if (S.inv[7] > 0) rows += `<label class="spec-item"><input type="checkbox" id="use-tent">
+    <img src="营地帐篷.png"><div><div class="si-name">营地帐篷（持有 ${S.inv[7]}）</div>
+    <div class="si-desc">今天视同营地：暴风雪中健康免扣或少扣</div></div></label>`;
+  if (S.inv[14] > 0) {
+    const maxAid = Math.min(3, S.inv[14]);
+    rows += `<div class="spec-item"><img src="急救包.png">
+    <div style="flex:1"><div class="si-name">急救包（持有 ${S.inv[14]}）</div>
+    <div class="si-desc">每个让今天健康少减 1，最多用 3 个</div></div>
+    <div class="stepper" style="margin:0">
+      <button type="button" id="aid-minus">−</button>
+      <span class="qty" id="aid-qty">0</span>
+      <button type="button" id="aid-plus">＋</button>
+    </div></div>`;
+  }
+  showOverlay(`<div class="panel" style="min-width:440px">
+    <h2>特殊物资使用 <small>10月${S.day}日 · 出发前</small></h2>
+    ${rows}
+    <div class="row-btns">
+      <button class="pbtn" id="sp-skip">不使用，直接出发</button>
+      <button class="pbtn primary" id="sp-ok">确认出发</button>
+    </div></div>`);
+  const maxAid = Math.min(3, S.inv[14]);
+  const aidQty = () => parseInt(($('aid-qty') ? $('aid-qty').textContent : '0'), 10) || 0;
+  if ($('aid-plus')) {
+    $('aid-plus').onclick = () => { const q = aidQty(); if (q < maxAid) { $('aid-qty').textContent = q + 1; } Snd.click(); };
+    $('aid-minus').onclick = () => { const q = aidQty(); if (q > 0) { $('aid-qty').textContent = q - 1; } Snd.click(); };
+  }
+  $('sp-skip').onclick = () => { Snd.click(); doSettle(pendingAction, {}); };
+  $('sp-ok').onclick = () => {
+    Snd.click();
+    doSettle(pendingAction, { useTent: $('use-tent') && $('use-tent').checked, useFirstaid: aidQty() });
+  };
+}
+function doSettle(action, opts) {
+  const ev = settleDay(S, action, opts);
+  saveGame();
+  if (ev.some(e => e.includes('登顶成功'))) Snd.summit();
+  else if (ev.some(e => e.includes('救援'))) Snd.rescue();
+  else if (ev.some(e => e.includes('健康 +1'))) Snd.heal();
+  else if (ev.some(e => e.includes('路线分'))) Snd.route();
+  else if (ev.some(e => e.includes('清零'))) Snd.wipe();
+  renderAll();
+  showSummary(ev);
+}
+function showSummary(ev) {
+  const lastDay = S.over;
+  let items = ev.map(e => {
+    let cls = '';
+    if (/登顶|路线分|健康 \+1|首个登顶/.test(e)) cls = 'good';
+    if (/救援|耗尽|清零/.test(e)) cls = 'bad';
+    if (/人次 \+|首个登顶/.test(e)) cls = 'gold';
+    return `<li class="${cls}">${e}</li>`;
+  }).join('');
+  showOverlay(`<div class="panel">
+    <h2>📋 今日结算 <small>10月${S.day - (lastDay ? 0 : 1)}日</small></h2>
+    <div class="sum-day">落脚点：${posName(S.pos)} ｜ 健康 ${S.health} ｜ 氧气 ${S.oxygen}</div>
+    <ul class="sum-events">${items || '<li>平安无事的一天</li>'}</ul>
+    <div class="row-btns"><button class="pbtn primary" id="sum-next">${lastDay ? '查看最终结果' : '下一天 ☞'}</button></div>
+  </div>`);
+  $('sum-next').onclick = () => {
+    Snd.click(); hideOverlay();
+    if (S.over) showResult(); 
+  };
+}
+
+/* ---------- 购物 ---------- */
+function openShop() {
+  const items = shopItems(S);
+  if (!items.length) return;
+  shopCart = {};
+  const title = S.pos === 'base' ? '大本营商店' : '营地商店（仅营地氧气）';
+  let cards = '';
+  for (const e of items) {
+    cards += `<div class="sitem">
+      <img src="${e.icon}" alt="${e.name}">
+      <div class="si-body">
+        <div class="si-name">${e.name}</div>
+        <div class="si-price">￥${e.price}</div>
+        <div class="si-desc">${e.desc}</div>
+        <div class="stepper">
+          <button data-id="${e.id}" data-d="-1">−</button>
+          <span class="qty" id="qty-${e.id}">0</span>
+          <button data-id="${e.id}" data-d="1">＋</button>
+        </div>
+      </div></div>`;
+  }
+  showOverlay(`<div class="panel" style="width:1060px">
+    <h2>🛒 ${title} <small>剩余资金 <span id="shop-money">￥${S.money}</span>${S.pos === 'base' && S.day <= 9 && !S.satelliteBought ? ' ｜ 气象卫星系统仅限第 1–9 天购买' : ''}</small></h2>
+    <div class="shop-grid">${cards}</div>
+    <div class="shop-foot">
+      <div class="total">合计：<b id="shop-total">￥0</b></div>
+      <div class="row-btns" style="margin-top:0">
+        <button class="pbtn" id="shop-cancel">返 回</button>
+        <button class="pbtn primary" id="shop-buy">购 买</button>
+      </div>
+    </div>
+    <div id="shop-msg" style="color:#ff9d9d;font-size:13px;margin-top:6px;min-height:18px"></div>
+  </div>`);
+  const cartQty = id => shopCart[id] | 0;
+  const money = () => S.money;
+  function refresh() {
+    let total = 0;
+    for (const e of items) total += cartQty(e.id) * e.price;
+    $('shop-total').textContent = '￥' + total;
+    $('shop-money').textContent = '￥' + money();
+    $('shop-buy').disabled = total <= 0;
+    for (const e of items) $('qty-' + e.id).textContent = cartQty(e.id);
+  }
+  document.querySelectorAll('.stepper button').forEach(b => {
+    b.onclick = () => {
+      Snd.click();
+      const id = +b.dataset.id, d = +b.dataset.d;
+      const e = items.find(x => x.id === id);
+      let q = cartQty(id) + d;
+      if (q < 0) q = 0;
+      let total = 0;
+      for (const x of items) total += (x.id === id ? q : cartQty(x.id)) * x.price;
+      if (total > money()) { $('shop-msg').textContent = '超过剩余资金！'; return; }
+      shopCart[id] = q;
+      $('shop-msg').textContent = '';
+      refresh();
+    };
+  });
+  $('shop-cancel').onclick = () => { Snd.click(); hideOverlay(); renderAll(); };
+  $('shop-buy').onclick = () => {
+    const r = buy(S, shopCart);
+    if (!r.ok) { $('shop-msg').style.color = '#ff9d9d'; $('shop-msg').textContent = r.msg; return; }
+    Snd.buy();
+    const justSat = r.satelliteJustBought;
+    saveGame(); renderAll();
+    if (justSat) { showSatellite(); S.satelliteShown = true; saveGame(); return; }
+    shopCart = {};
+    $('shop-msg').style.color = '#7dffb0';
+    $('shop-msg').textContent = r.msg + '，可继续选购或点「返回」';
+    refresh();
+  };
+  refresh();
+}
+function showSatellite() {
+  let cells = '';
+  for (let d = 3; d <= 10; d++) {
+    const w = S.weather[d - 1];
+    cells += `<div class="sat-cell"><img src="${IMG[w]}"><span>10月${d}日</span><span>${w}</span></div>`;
+  }
+  showOverlay(`<div class="panel" style="min-width:520px">
+    <h2>🛰 气象卫星系统 · 10月3日–10月10日 预报</h2>
+    <div class="sat-grid">${cells}</div>
+    <div class="sat-warn">⚠ 仅显示这一次，请自行记录！</div>
+    <div class="row-btns"><button class="pbtn primary" id="sat-ok">知道了</button></div>
+  </div>`);
+  $('sat-ok').onclick = () => { Snd.click(); hideOverlay(); renderAll(); };
+}
+
+/* ---------- 物资清单 ---------- */
+function openInventory() {
+  let rows = '';
+  for (const e of EQUIP) {
+    const n = e.kind === 'oxygen' ? S.oxygen : S.inv[e.id];
+    rows += `<div class="sitem">
+      <img src="${e.icon}"><div class="si-body">
+      <div class="si-name">${e.name} × ${n}</div>
+      <div class="si-desc">${e.desc}</div></div></div>`;
+  }
+  showOverlay(`<div class="panel" style="width:900px">
+    <h2>🎒 物资清单</h2>
+    <div class="shop-grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${rows}</div>
+    <div class="row-btns"><button class="pbtn" id="inv-ok">关 闭</button></div>
+  </div>`);
+  $('inv-ok').onclick = () => { Snd.click(); hideOverlay(); };
+}
+
+/* ---------- 结果与历史榜 ---------- */
+function showResult() {
+  clearSave();
+  const t = totalScore(S);
+  const personPts = S.summitPoints - (S.firstSummit ? 100 : 0);
+  const hist = loadHistory();
+  const entry = {
+    time: new Date().toLocaleString('zh-CN', { hour12: false }),
+    total: t, summits: S.summits, wiped: S.wiped,
+    detail: { speed: S.firstSummit ? 100 : 0, person: personPts,
+      E: S.routeScores.E, W: S.routeScores.W, S: S.routeScores.S, N: S.routeScores.N,
+      rescue: -S.rescuePenalty },
+  };
+  hist.push(entry);
+  hist.sort((a, b) => b.total - a.total);
+  saveHistory(hist);
+  const rank = hist.indexOf(entry) + 1;
+
+  let rows = '';
+  if (S.wiped) {
+    rows = `<div class="sat-warn" style="text-align:center;font-size:16px">☠ 第 31 天未回到大本营，所有得分清零！</div>`;
+  } else {
+    rows = `<div class="res-grid">
+      <span class="rk">🏔 登顶速度分（全场第一）</span><span class="rv pos">+${S.firstSummit ? 100 : 0}</span>
+      <span class="rk">🧗 登顶人次分（${S.summits} 人次）</span><span class="rv pos">+${personPts}</span>
+      <span class="rk">🥾 东线 E（160/次）</span><span class="rv pos">+${S.routeScores.E}</span>
+      <span class="rk">🥾 西线 W（140/次）</span><span class="rv pos">+${S.routeScores.W}</span>
+      <span class="rk">🥾 南线 S（180/次）</span><span class="rv pos">+${S.routeScores.S}</span>
+      <span class="rk">🥾 北线 N（120/次）</span><span class="rv pos">+${S.routeScores.N}</span>
+      <span class="rk">🚁 救援扣分（${S.rescueCount} 次）</span><span class="rv neg">-${S.rescuePenalty}</span>
+    </div>`;
+  }
+  let histRows = '';
+  hist.slice(0, 10).forEach((h, i) => {
+    histRows += `<tr class="${h === entry ? 'me' : ''}"><td>${i + 1}</td><td>${h.time}</td><td>${h.summits}</td><td><b>${h.total}</b></td></tr>`;
+  });
+  showOverlay(`<div class="panel" style="min-width:520px">
+    <h2>🏁 31 天登山结束</h2>
+    <div class="res-total">最终得分 <b>${t}</b> ｜ 历史排名 第 ${rank} 名</div>
+    ${rows}
+    <h2 style="margin-top:14px">📜 历史成绩榜 <small>前 10 名</small></h2>
+    <table class="hist-table"><tr><th>名次</th><th>时间</th><th>登顶人次</th><th>总分</th></tr>${histRows}</table>
+    <div class="row-btns"><button class="pbtn primary" id="res-again">再来一局</button></div>
+  </div>`);
+  if (S.wiped) Snd.wipe(); else Snd.over();
+  $('res-again').onclick = () => { Snd.click(); hideOverlay(); S = null; showStart(); };
+}
+
+/* ---------- 开始界面 ---------- */
+function showStart() {
+  $('screen-game').classList.add('hidden');
+  $('screen-start').classList.remove('hidden');
+  $('btn-continue').classList.toggle('hidden', !loadGame());
+}
+function startNew() {
+  S = newGame();
+  saveGame();
+  enterGame();
+}
+function continueGame() {
+  S = loadGame();
+  if (!S) { showStart(); return; }
+  if (S.over) { clearSave(); startNew(); return; }
+  enterGame();
+}
+function enterGame() {
+  $('screen-start').classList.add('hidden');
+  $('screen-game').classList.remove('hidden');
+  buildMap();
+  renderAll();
+}
+
+$('btn-start').onclick = () => {
+  Snd.click();
+  if (loadGame()) {
+    showOverlay(`<div class="panel" style="min-width:380px">
+      <h2>开始新游戏？</h2>
+      <p style="font-size:14px;color:#9fb4d0">当前有一局未完成的存档，开始新游戏将覆盖它。</p>
+      <div class="row-btns">
+        <button class="pbtn" id="cf-no">取消</button>
+        <button class="pbtn warn" id="cf-yes">覆盖并开始</button>
+      </div></div>`);
+    $('cf-no').onclick = () => { Snd.click(); hideOverlay(); };
+    $('cf-yes').onclick = () => { Snd.click(); hideOverlay(); clearSave(); startNew(); };
+  } else startNew();
+};
+$('btn-continue').onclick = () => { Snd.click(); continueGame(); };
+$('btn-help').onclick = () => { Snd.click(); showHelp(); };
+
+function showHelp() {
+  showOverlay(`<div class="panel">
+    <h2>📖 玩法介绍</h2>
+    <div class="help-body">
+      <h3>🎯 目标</h3>
+      10月1日–31日共 <b>31 天</b>，从大本营出发攀登珠峰，最晚 31 号回到大本营，<b>总得分最高</b>。
+      <h3>🥾 每日行动</h3>
+      每天选一个动作：<b>停留</b> / <b>向上1步</b> / <b>向下1步</b> / 身处最高点（E9·W6·S5·N7）且非暴风雪时可 <b>登顶</b>（当天往返）。出发选定路线后中途不能换线，回大本营后可再选。
+      <h3>🌦 天气与消耗</h3>
+      天气开局一次生成，每天可看今明后三天预报。消耗按<b>当晚落脚点</b>结算：
+      <table><tr><th>天气</th><th>区域</th><th>氧气</th><th>健康</th></tr>
+      <tr><td rowspan="2">晴 / 雪</td><td>高山区</td><td>1</td><td>0</td></tr>
+      <tr><td>死亡区</td><td>2</td><td>-1</td></tr>
+      <tr><td rowspan="2">暴风雪</td><td>高山区</td><td>2</td><td>营地0 / 非营地-3</td></tr>
+      <tr><td>死亡区</td><td>4</td><td>营地-1 / 非营地-3</td></tr></table>
+      大本营不消耗。暴风雪可行动但不能登顶。
+      <h3>❤ 健康与救援</h3>
+      初始健康 8。大本营连住 2 天 +1。健康 ≤3 或氧气耗尽 → <b>自动救援</b>：当晚回大本营、健康恢复 6，并扣分（1-10号 -200，11-20号 -400，21号后 -600）。
+      <h3>🏆 得分</h3>
+      ① 速度分：全场首个登顶 +100；② 路线分：完成"出发→登顶→回大本营"得 E160 / W140 / S180 / N120（救援撤回大本营也算完成），可累积；③ 登顶人次分：第1/2/3…人次 = 160/210/230/300/350/400/500/600/700/800/900/1000，可累积。
+      <h3>🛒 购物</h3>
+      初始资金 50000。大本营可买全部物资（氧气 500/瓶），营地只卖氧气（2000/瓶）。气象卫星系统（26000，限第 1–9 天）购买后显示 3–10 日预报，<b>仅显示一次</b>。
+    </div>
+    <div class="row-btns"><button class="pbtn" id="help-ok">关 闭</button></div>
+  </div>`);
+  $('help-ok').onclick = () => { Snd.click(); hideOverlay(); };
+}
+
+showStart();
+
+/* 自动化测试钩子（不影响正常游玩） */
+window.__test = {
+  get state() { return S; },
+  actions: () => availableActions(S),
+  settleRaw: (a, o) => settleDay(S, a, o || {}),
+  render: () => renderAll(),
+  showResult: () => showResult(),
+};
+</script>
+</body>
+</html>

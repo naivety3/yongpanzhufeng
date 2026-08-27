@@ -1,0 +1,13 @@
+{
+  "name": "yongpan-gaofeng-dev",
+  "version": "2.0.0",
+  "private": true,
+  "description": "v2 多人热座版开发脚本（引擎测试 / 界面冒烟 / 单文件构建）",
+  "scripts": {
+    "test": "node test_v2.js && node test_jsdom_v2.js",
+    "build": "python build_v2_single.py"
+  },
+  "devDependencies": {
+    "jsdom": "^22.1.0"
+  }
+}
