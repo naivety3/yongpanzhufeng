@@ -3,8 +3,8 @@
 import base64, io, os, re
 from PIL import Image
 
-SRC = r"F:\勇攀珠峰\v2\勇攀高峰-v2.0文件夹版.html"
-DST = r"F:\勇攀珠峰\v2\勇攀高峰-v2.0单文件版.html"
+SRC = r"F:\勇攀珠峰\v2\勇攀高峰-v2.0多人热座版.html"
+DST = r"F:\勇攀珠峰\v2\勇攀高峰-v2.0多人热座单文件版.html"
 os.chdir(r"F:\勇攀珠峰\v2")
 
 html = open(SRC, encoding="utf-8").read()
