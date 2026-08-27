@@ -201,7 +201,7 @@ const EQUIP = [
   { id: 2,  name: '海拔扫描仪',   price: 3000,  icon: '海拔扫描仪.png',             kind: 'flavor',
     desc: '与数个卫星相连，测精确海拔，误差仅 50cm' },
   { id: 3,  name: '气象卫星系统', price: 26000, icon: '气象卫星系统.png',           kind: 'satellite',
-    desc: '购买后完整显示 10月3日–10月10日 预报，仅显示一次（限第 1–9 天购买）' },
+    desc: '购买后完整显示 10月4日–10月15日 预报，仅显示一次（限第 1–9 天购买）' },
   { id: 4,  name: '神山护身符',   price: 1000,  icon: '神山护身符.png',             kind: 'flavor',
     desc: '夏尔巴人说可保佑免遭不好的运气' },
   { id: 5,  name: '头盔摄像机',   price: 1000,  icon: '头盔摄像机.png',             kind: 'flavor',
@@ -758,12 +758,12 @@ function openShop() {
 }
 function showSatellite() {
   let cells = '';
-  for (let d = 3; d <= 10; d++) {
+  for (let d = 4; d <= 15; d++) {
     const w = S.weather[d - 1];
     cells += `<div class="sat-cell"><img src="${IMG[w]}"><span>10月${d}日</span><span>${w}</span></div>`;
   }
   showOverlay(`<div class="panel" style="min-width:520px">
-    <h2>🛰 气象卫星系统 · 10月3日–10月10日 预报</h2>
+    <h2>🛰 气象卫星系统 · 10月4日–10月15日 预报</h2>
     <div class="sat-grid">${cells}</div>
     <div class="sat-warn">⚠ 仅显示这一次，请自行记录！</div>
     <div class="row-btns"><button class="pbtn primary" id="sat-ok">知道了</button></div>
@@ -899,7 +899,7 @@ function showHelp() {
       <h3>🏆 得分</h3>
       ① 速度分：全场首个登顶 +100；② 路线分：完成"出发→登顶→回大本营"得 E160 / W140 / S180 / N120（救援撤回大本营也算完成），可累积；③ 登顶人次分：第1/2/3…人次 = 160/210/230/300/350/400/500/600/700/800/900/1000，可累积。
       <h3>🛒 购物</h3>
-      初始资金 50000。大本营可买全部物资（氧气 500/瓶），营地只卖氧气（2000/瓶）。气象卫星系统（26000，限第 1–9 天）购买后显示 3–10 日预报，<b>仅显示一次</b>。
+      初始资金 50000。大本营可买全部物资（氧气 500/瓶），营地只卖氧气（2000/瓶）。气象卫星系统（26000，限第 1–9 天）购买后显示 4–15 日预报，<b>仅显示一次</b>。
     </div>
     <div class="row-btns"><button class="pbtn" id="help-ok">关 闭</button></div>
   </div>`);
