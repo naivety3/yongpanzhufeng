@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -392,6 +392,37 @@ function resolveTeam(t, action, opts, G) {
     dest = idx > 0 ? ROUTES[t.route].nodes[idx - 1].id : 'base';
   } else if (action.type === 'summit') dest = t.pos;
   else return [];
+  // 不在大本营且氧气为0 → 直接死亡
+  if (dest !== 'base' && t.oxygen <= 0) {
+    t.over = true; t.wiped = true;
+    t.summitPoints = 0; t.routeScores = { E: 0, W: 0, S: 0, N: 0 };
+    t.rescuePenalty = 0;
+    G.doneToday[G.current] = true;
+    ev.push(`DEATH:氧气耗尽`);
+    t.history.push({ day, action: action.type, dest, events: ev.slice() });
+    if (G.teams.every(tt => tt.over)) G.over = true;
+    return ev;
+  }
+  // 信号枪 / 应急系统（在消耗前检查）
+  if (opts.useRescue) {
+    for (const id of [12,13]) {
+      if (opts.useRescue[id] && t.inv[id] > 0) {
+        t.inv[id] -= 1;
+        if (t.oxygen <= 0) {
+          t.over = true; t.wiped = true;
+          t.summitPoints = 0; t.routeScores = { E: 0, W: 0, S: 0, N: 0 };
+          t.rescuePenalty = 0;
+          G.doneToday[G.current] = true;
+          ev.push(`DEATH:${EQUIP[id-1].name}`);
+          t.history.push({ day, action: action.type, dest: t.pos, events: ev.slice() });
+          if (G.teams.every(tt => tt.over)) G.over = true;
+          return ev;
+        } else {
+          ev.push(`使用${EQUIP[id-1].name}：救援队已找到你，但看起来你不需要救援。`);
+        }
+      }
+    }
+  }
   if (dest === 'base') {
     if (t.pos !== 'base') {
       if (t.summitedTrip) {
@@ -455,6 +486,13 @@ function resolveTeam(t, action, opts, G) {
   if (useScope) { t.telescope = true; t.inv[6] -= 1; ev.push('使用望远镜，地图显示全部队伍位置'); }
   if (useTent) t.inv[7] -= 1;
   if (useAid > 0) t.inv[14] -= useAid;
+  // 氛围道具消耗与事件
+  if (opts.useFlavor) {
+    const fMap = {1:'已可以开始摄录。',2:'已测量并记录海拔。',4:'好像去除了一点不好的运气，祝你好运。',5:'已可以开始摄录。',10:'你请所有人喝茶，大家暖和过来。',11:'你走的更稳了。'};
+    for (const id of [1,2,4,5,10,11]) {
+      if (opts.useFlavor[id] && t.inv[id] > 0) { t.inv[id] -= 1; ev.push(`使用${EQUIP[id-1].name}：${fMap[id]}`); }
+    }
+  }
   t.history.push({ day, action: action.type, dest, events: ev.slice() });
   if (day >= 31) {
     t.over = true;
@@ -468,18 +506,23 @@ function resolveTeam(t, action, opts, G) {
 }
 function advanceTurn(G) {
   G.doneToday[G.current] = true;
+  // 全队阵亡 → 立即结束
+  if (G.teams.every(t => t.over)) { G.over = true; return { phase: 'game-over' }; }
+  // 跳过已阵亡的队伍
   const allDone = G.doneToday.every(Boolean);
   if (!allDone) {
     let nx = G.current;
-    do { nx = (nx + 1) % G.numTeams; } while (G.doneToday[nx]);
+    do { nx = (nx + 1) % G.numTeams; } while (G.doneToday[nx] || G.teams[nx].over);
     G.current = nx;
     return { phase: 'next-team', next: nx };
   }
   if (G.day >= 31) { G.over = true; return { phase: 'game-over' }; }
   G.day += 1;
-  G.doneToday = new Array(G.numTeams).fill(false);
+  G.doneToday = G.teams.map(t => t.over);
   G.current = 0;
-  return { phase: 'next-day', next: 0 };
+  // 跳过开头就是死队的情况
+  while (G.teams[G.current].over && G.current < G.numTeams - 1) G.current++;
+  return { phase: 'next-day', next: G.current };
 }
 function totalScore(t) {
   if (t.wiped) return 0;
@@ -505,6 +548,7 @@ function rankTeams(G) {
   arr.forEach((r, idx) => r.rank = idx + 1);
   return arr;
 }
+const DEATH_IMG = '' placeholder will be replaced;
 const GC = { ROUTES, EQUIP, SUMMIT_SCORES, WEATHER_ICON, NORDIC_COLORS, OXYGEN_PACK,
   genWeather, mulberry32, newTeamState, newMulti, nodeIndex, isHighest, atCamp,
   consumptionOf, avail, shopItems, buy, resolveTeam, advanceTurn, totalScore, pendingScore, rankTeams };
@@ -647,7 +691,7 @@ function renderTeamBar() {
     const cls = 'tchip' + (isCur ? ' cur' : '') + (done ? ' done' : '');
     html += `<div class="${cls}">
       <span class="sw" style="background:${t.color}"></span>
-      <span class="nm">${t.name}</span>
+      <span class="nm">${t.name}${t.over ? ' 💀' : ''}</span>
       <span class="ord">第${i + 1}顺位</span>
       ${done ? '<span class="ck">✓</span>' : ''}
     </div>`;
@@ -696,6 +740,7 @@ function renderMarkers() {
 function renderActions() {
   const bar = $('action-bar');
   const t = cur();
+  if (t.over) { bar.innerHTML = '<div class="panel" style="text-align:center;padding:16px;color:#e74c3c;font-weight:bold">💀 该队伍已全军覆没</div>'; return; }
   const w = G.weather[G.day - 1];
   const acts = GC.avail(t, w);
   let html = '';
@@ -712,14 +757,14 @@ function renderActions() {
 }
 
 function onAction(type, route) {
-  if (G.over) return;
+  if (G.over || cur().over) return;
   Snd.click();
   const t = cur();
   if (type === 'shop') { openShop(); return; }
   if (type === 'inv') { openInventory(); return; }
   const action = type === 'route' ? { type: 'route', route } : { type };
   const onMountain = t.pos !== 'base' || type === 'route';
-  const hasUsable = (t.inv[7] > 0) || (t.inv[14] > 0) || (t.inv[6] > 0);
+  const hasUsable = (t.inv[7] > 0) || (t.inv[14] > 0) || (t.inv[6] > 0) || [1,2,4,5,10,11,12,13].some(id => t.inv[id] > 0);
   if (onMountain && hasUsable) { pendingAction = action; showSpecial(); }
   else doSettle(action, {});
 }
@@ -743,6 +788,19 @@ function showSpecial() {
       <button type="button" id="aid-plus">＋</button>
     </div></div>`;
   }
+  // 氛围道具
+  const flavorIds = [1,2,4,5,10,11];
+  for (const id of flavorIds) {
+    if (t.inv[id] > 0) rows += `<label class="spec-item"><input type="checkbox" id="flavor-${id}">
+      <img src="${EQUIP[id-1].icon}"><div><div class="si-name">${EQUIP[id-1].name}（持有 ${t.inv[id]}）</div>
+      <div class="si-desc">${EQUIP[id-1].desc}</div></div></label>`;
+  }
+  // 信号枪 / 应急系统
+  for (const id of [12,13]) {
+    if (t.inv[id] > 0) rows += `<label class="spec-item"><input type="checkbox" id="rescue-${id}">
+      <img src="${EQUIP[id-1].icon}"><div><div class="si-name">${EQUIP[id-1].name}（持有 ${t.inv[id]}）</div>
+      <div class="si-desc">氧气耗尽时触发死亡</div></div></label>`;
+  }
   showOverlay(`<div class="panel" style="min-width:440px">
     <h2>${t.name} · 特殊物资 <small>10月${G.day}日 · 出发前</small></h2>
     ${rows || '<p>暂无可使用的功能物资</p>'}
@@ -759,10 +817,16 @@ function showSpecial() {
   $('sp-skip').onclick = () => { Snd.click(); doSettle(pendingAction, {}); };
   $('sp-ok').onclick = () => {
     Snd.click();
+    const useFlavor = {};
+    for (const id of flavorIds) { const el = $(`flavor-${id}`); if (el && el.checked) useFlavor[id] = true; }
+    const useRescue = {};
+    for (const id of [12,13]) { const el = $(`rescue-${id}`); if (el && el.checked) useRescue[id] = true; }
     doSettle(pendingAction, {
       useTent: $('use-tent') && $('use-tent').checked,
       useTelescope: $('use-scope') && $('use-scope').checked,
       useFirstaid: aidQty(),
+      useFlavor,
+      useRescue,
     });
   };
 }
@@ -782,19 +846,29 @@ function showSummary(ev, teamName) {
   const lastTurn = G.doneToday[G.current]; // 当前队已结算（advanceTurn 前）
   const isLastTeam = (G.current === G.numTeams - 1) && G.doneToday.slice(0, G.numTeams - 1).every(Boolean);
   let items = ev.map(e => {
+    if (e.startsWith('DEATH:')) {
+      const name = e.slice(6);
+      return `<li class="bad" style="text-align:center;padding:12px">
+        <div style="font-size:16px;font-weight:bold;color:#e74c3c;margin-bottom:8px">${name}：氧气耗尽，不幸遇难</div>
+        <img src="${DEATH_IMG}" style="max-width:200px;border-radius:8px;margin:8px 0">
+        <div style="color:#e74c3c;font-weight:bold">积分清零，退出游戏</div>
+      </li>`;
+    }
     let cls = '';
     if (/登顶|路线分|健康 \+1|首登/.test(e)) cls = 'good';
     if (/救援|耗尽|清零/.test(e)) cls = 'bad';
     if (/人次 \+|首登/.test(e)) cls = 'gold';
     return `<li class="${cls}">${e}</li>`;
   }).join('');
+  const gameOver = G.over || (G.day >= 31 && isLastTeam);
   showOverlay(`<div class="panel">
     <h2>📋 ${teamName} · 今日结算 <small>10月${G.day}日</small></h2>
     <ul class="sum-events">${items || '<li>平安无事的一天</li>'}</ul>
-    <div class="row-btns"><button class="pbtn primary" id="sum-next">${G.day >= 31 && isLastTeam ? '查看最终结果' : '下一队 ☞'}</button></div>
+    <div class="row-btns"><button class="pbtn primary" id="sum-next">${gameOver ? '查看最终结果' : '下一队 ☞'}</button></div>
   </div>`);
   $('sum-next').onclick = () => {
     Snd.click(); hideOverlay();
+    if (G.over) { saveGame(); showResult(); return; }
     const r = GC.advanceTurn(G);
     if (r.phase === 'game-over') { saveGame(); showResult(); return; }
     saveGame(); renderAll();
